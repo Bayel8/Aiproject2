@@ -1,34 +1,76 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
     <title>House Price Prediction</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Outfit', sans-serif; background: linear-gradient(to bottom right, #e0f7fa, #ffffff); color: #333; margin:0; padding:0; }
+        header { text-align: center; padding: 50px 20px 20px 20px; background: linear-gradient(90deg, #4fc3f7, #0288d1); color: white; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        h1 { margin: 0; font-size: 2.5em; letter-spacing: 1px; }
+        .container { max-width: 700px; margin: 40px auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+        form { display:flex; flex-direction: column; gap:15px; margin-top: 20px; }
+        input { padding: 10px 15px; border-radius:8px; border:1px solid #ccc; font-size:1em; }
+        button { padding:12px 20px; border:none; border-radius:10px; background: linear-gradient(90deg, #4fc3f7, #0288d1); color:white; font-size:1.1em; cursor:pointer; }
+        button:hover { transform: scale(1.05); box-shadow: 0 4px 15px rgba(2,136,209,0.4); }
+        .prediction { text-align:center; font-size:1.8em; margin-top:20px; color:#0288d1; font-weight:600; }
+        .samples { margin-top:20px; background:#f0f4f8; padding:15px; border-radius:10px; overflow-x:auto; }
+        #graph { width:100%; height:500px; margin-top:20px; }
+    </style>
 </head>
-
 <body>
+<header>
+    <h1>House Price Prediction</h1>
+    <h2>Model Accuracy: >90%</h2>
+</header>
 
-<h1>House Price Prediction Model</h1>
+<div class="container">
+    <h3>Predict Price</h3>
+    <form method="POST">
+        <input name="size" type="number" step="0.01" min="0" placeholder="Size (sq.ft)" required>
+        <input name="rooms" type="number" step="1" min="1" placeholder="Number of Rooms" required>
+        <input name="distance" type="number" step="0.01" min="0" placeholder="Distance to city (km)" required>
+        <button type="submit">Predict</button>
+    </form>
 
-<h2>Model Accuracy: >90%</h2>
+    {% if prediction %}
+    <div class="prediction">Prediction: {{ prediction }}</div>
+    {% endif %}
 
-<h3>Graph</h3>
-<img src="/static/graph.png" width="500">
+    <h3>Dataset Samples</h3>
+    <div class="samples">
+        {{ samples|safe }}
+    </div>
 
-<h3>Dataset Samples</h3>
-{{ samples|safe }}
+    <h3>Graph</h3>
+    <div id="graph"></div>
 
-<h3>Predict Price</h3>
+    <script>
+        var graphPoints = {{ graph_points|tojson }};
+        var trace1 = {
+            x: graphPoints.actual,
+            y: graphPoints.predicted,
+            mode: 'markers',
+            type: 'scatter',
+            name: 'Test Data',
+            marker: {color: 'blue'}
+        };
 
-<form method="POST">
-    Size: <input name="size"><br><br>
-    Rooms: <input name="rooms"><br><br>
-    Distance: <input name="distance"><br><br>
+        var newPreds = graphPoints.new_points.map(p => {
+            return {x: [p.prediction], y: [p.prediction], mode:'markers', type:'scatter', marker:{color:'red', size:12}, name:'New Prediction'};
+        });
 
-    <button type="submit">Predict</button>
-</form>
+        var data = [trace1, ...newPreds];
 
-{% if prediction %}
-<h2>Prediction: {{ prediction }}</h2>
-{% endif %}
+        var layout = {
+            title: 'Actual vs Predicted Prices',
+            xaxis: {title: 'Actual Prices'},
+            yaxis: {title: 'Predicted Prices'}
+        };
 
+        Plotly.newPlot('graph', data, layout);
+    </script>
+</div>
 </body>
 </html>
